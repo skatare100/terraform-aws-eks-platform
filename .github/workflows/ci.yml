@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: {env: [dev, prod]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.9.8"}
+      - run: terraform fmt -check -recursive
+      - run: terraform -chdir=environments/${{ matrix.env }} init -backend=false
+      - run: terraform -chdir=environments/${{ matrix.env }} validate
+      - uses: terraform-linters/setup-tflint@v4
+      - run: tflint --recursive
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with: {directory: ., framework: terraform, soft_fail: true}
